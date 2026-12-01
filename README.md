@@ -1,121 +1,83 @@
 # Dyna-Q: planejamento com um modelo aprendido
 
-> **RASCUNHO (avanço).** Seções marcadas com `[A FAZER]` ainda precisam ser escritas ou revisadas. O objetivo final é entre 1500 e 3000 palavras.
+Autoria: João Hagestedt da Silva Muniz · PPGI071 Aprendizado por Reforço (UFAL)
+Referência: Sutton & Barto (2018), § 8.1–8.3 / Aulas 01-03 da disciplina
 
 ## 1. Motivação
 
-Em MDPs, a aula 03 mostrou que, se conhecemos a dinâmica $p(s', r \mid s, a)$, dá para calcular valores por varreduras (iteração de valor). O problema é que, na prática, quase nunca conhecemos $p$. O Q-learning resolve isso aprendendo só pela experiência, sem modelo, mas ele tem um custo: cada transição real $(S_t, A_t, R_{t+1}, S_{t+1})$ serve para **uma** atualização de $Q$ e depois é descartada.
+Em MDPs, a aula 03 mostrou que, se conhecemos a dinâmica $p(s', r \mid s, a)$, dá para calcular valores por varreduras (iteração de valor). O problema é que, na prática, quase nunca conhecemos $p$. O Q-learning (que veremos mais adiante, da classe de Diferenças Temporais) resolve isso aprendendo só pela experiência, sem modelo, mas ele tem um custo: cada transição real $(S_t, A_t, R_{t+1}, S_{t+1})$ serve para **uma** atualização de $Q$ e depois é descartada. 
 
-Isso é caro quando interagir com o ambiente custa tempo ou desgaste. A aula 01 já aponta a saída: "com modelo dá para planejar; sem modelo, resta tentativa e erro". O Dyna-Q junta as duas coisas. O agente aprende pela experiência real **e** guarda um modelo do que viu, usando esse modelo para fazer atualizações extras de $Q$ sem tocar o ambiente.
+Isso é caro quando interagir com o ambiente custa tempo ou desgaste (fome de dados no mundo real). A aula 01 já aponta a saída: "com modelo dá para planejar; sem modelo, resta tentativa e erro". O Dyna-Q junta as duas coisas em uma arquitetura unificada. O agente aprende pela experiência real **e** guarda um modelo do que viu, usando esse modelo para simular transições e fazer atualizações extras de $Q$ sem tocar o ambiente, acelerando drasticamente o aprendizado.
 
-No labirinto deste material, o efeito é visível: no segundo episódio, o Q-learning ainda anda em média cerca de 600 passos, enquanto o Dyna-Q com $n = 50$ já chega à meta em cerca de 40.
+No labirinto deste material, o efeito é visível: no segundo episódio, o Q-learning (aprendizado puramente *model-free*) ainda anda ao acaso por centenas de passos, enquanto o Dyna-Q (com planejamento $n = 50$) já chega à meta beirando o caminho ótimo.
 
 ## 2. Onde isto se encaixa
 
-`[A FAZER: revisar e ampliar com frases de justificativa]`
+1. **Classificação.** 
+   - Tabular: os estados são pequenos o suficiente para o agente manter um $Q[s, a]$ exato por par estado-ação, sem aproximação de função.
+   - *Model-based*: no sentido de que usa um modelo para planejamento, mas a diferença crucial é que o modelo é **aprendido** a partir da experiência, e a atualização de $Q$ em si (o Q-learning) continua sendo executada da forma *model-free*.
+   - *Off-policy*: o alvo da atualização do valor da ação usa $\max_a Q(S_{t+1}, a)$ avaliando sempre a ação ótima, independentemente da ação $\varepsilon$-gulosa efetivamente tomada pela política de comportamento.
+   - Controle: o algoritmo estima $q_*$ simultaneamente buscando a política ótima, não se limitando a apenas avaliar uma política fixa (predição).
+   - Tarefa episódica: o labirinto possui um estado terminal (a meta), quebrando a interação em episódios finitos, mesmo usando desconto $\gamma < 1$.
+2. **Genealogia.** Descende do Q-learning (aula 05 / cap. 6). A regra fundamental de atualização de $Q$ é exatamente a mesma. O que muda radicalmente é a **origem** das transições que alimentam a equação.
 
-1. **Classificação.**
-   - Tabular (um $Q[s, a]$ por par estado-ação).
-   - *Model-based* no sentido do planejamento, mas o modelo é **aprendido**; a atualização de $Q$ em si é *model-free*.
-   - *Off-policy*: o alvo usa $\max_a$, e o comportamento é $\varepsilon$-guloso.
-   - Controle (estima $q_*$ para achar a política), não só predição.
-   - Tarefa episódica.
-2. **Genealogia.** Descende do Q-learning (aula 05 / cap. 6). A regra de atualização de $Q$ é a mesma; o que muda é de **onde vêm as transições** usadas.
-
-   Q-learning:
+   Q-learning (atualização direta com experiência real):
    $$Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \big[ R_{t+1} + \gamma \max_a Q(S_{t+1}, a) - Q(S_t, A_t) \big]$$
 
-   Dyna-Q: a mesma regra, aplicada $n$ vezes a mais por passo real a pares $(s, a)$ sorteados do modelo, com $(r, s')$ lidos do modelo em vez do ambiente:
+   Dyna-Q (planejamento): a mesma regra, aplicada $n$ vezes a mais por passo real a pares $(s, a)$ sorteados do modelo, com a recompensa simulada $r$ e o próximo estado $s'$ lidos da memória em vez do ambiente:
    $$Q(s, a) \leftarrow Q(s, a) + \alpha \big[ r + \gamma \max_{a'} Q(s', a') - Q(s, a) \big]$$
 
-   Com $n = 0$ o Dyna-Q **é** o Q-learning.
-3. **Símbolos.** Seguem o glossário da disciplina. Os que o glossário ainda não traz:
+   Com $n = 0$, a etapa de planejamento desaparece e o Dyna-Q **é** o Q-learning puro.
+3. **Símbolos e Tradução.** Os símbolos utilizados seguem o glossário oficial da disciplina (Sutton & Barto, 2018):
 
    | Símbolo | No código | Significado |
    |---|---|---|
-   | $\alpha$ | `alpha` | taxa de aprendizado (passo constante, aula 02) |
-   | $\varepsilon$ | `epsilon` | probabilidade de explorar (aula 02) |
-   | $n$ | `n` | passos de planejamento por passo real |
-   | $\text{Model}(s, a)$ | `modelo[(s, a)]` | último $(r, s')$ observado; aproximação de $p(s', r \mid s, a)$ |
+   | $S_t, A_t$ | `S_t, A_t` | estado e ação no instante $t$ |
+   | $R_{t+1}, S_{t+1}$ | `R_t1, S_t1` | recompensa resultante da ação $A_t$ e o próximo estado observado |
+   | $\alpha$ | `alpha` | taxa de aprendizado (passo constante para esquecimento) |
+   | $\varepsilon$ | `epsilon` | probabilidade de explorar na política $\varepsilon$-gulosa |
+   | $n$ | `n` | número de passos de planejamento (simulações) por passo real |
+   | $\text{Model}(s, a)$ | `modelo[(s, a)]` | último $(R_{t+1}, S_{t+1})$ observado; a aproximação empírica da dinâmica $p(s', r \mid s, a)$ |
 
 4. **Hipóteses.**
-   - O modelo guardado só é correto se o ambiente for **determinístico** (a última transição observada vale para sempre). É o caso do labirinto.
-   - Estados e ações finitos e pequenos, para caber em tabela.
-   - $\gamma < 1$ ou tarefa episódica (aqui, episódica com $\gamma = 0{,}95$).
-   - Se o ambiente **mudar**, o modelo fica desatualizado e o planejamento passa a reforçar informação falsa (ver Limites).
+   - O ambiente é **determinístico**. O modelo armazena apenas a *última* transição observada para cada par $(s, a)$. Se a dinâmica $p$ fosse estocástica, guardar apenas a última transição destruiria a distribuição de probabilidades real.
+   - O ambiente é **estacionário**. Se o labirinto mudar (uma porta abrir ou fechar), o modelo fica obsoleto e o agente passa a planejar (e otimizar) em cima de falsas premissas (ver Limites).
+   - O espaço de estados é pequeno o suficiente para que varreduras tabulares exatas sejam armazenadas em memória (dicionários e matrizes).
 
 ## 3. O método
 
-`[A FAZER: escrever a ideia em palavras e depois a derivação passo a passo]`
+O Dyna-Q unifica aprendizado e planejamento em um laço fechado simples. A cada passo no ambiente real, o agente observa a transição $(S_t, A_t, R_{t+1}, S_{t+1})$. Imediatamente, ele faz o aprendizado direto (*Direct RL*), atualizando o valor da ação $Q(S_t, A_t)$ puxando-o em direção ao alvo de Bellman de um passo: $R_{t+1} + \gamma \max_a Q(S_{t+1}, a)$. Em seguida, essa mesma experiência é guardada no modelo do ambiente.
 
-A ideia em palavras: depois de cada passo real, o agente (i) atualiza $Q$ com a transição que acabou de ver, (ii) anota essa transição no modelo e (iii) repete $n$ vezes: sorteia um par $(s, a)$ que já visitou, consulta o modelo para saber o que aconteceu naquela vez e atualiza $Q$ como se tivesse acabado de acontecer. As atualizações (iii) são "experiência imaginada", barata porque não toca o ambiente.
+Com a memória alimentada, o agente aproveita o intervalo de tempo antes da próxima interação física para "sonhar" com o que já viveu. Ele repete $n$ vezes o processo de sortear aleatoriamente um par $(s, a)$ dentre os já vivenciados, consultar o modelo para ver qual foi o $r$ e o $s'$ resultantes e, então, aplicar a exata mesma equação do Q-learning para atualizar $Q(s, a)$. Como ele só sorteia pares que já visitou no passado, o modelo atua como um banco de dados confiável (dada a hipótese de ambiente determinístico e estacionário), acelerando a propagação do valor de recompensa (a meta) pelos estados que formam o caminho.
 
 ## 4. Pseudocódigo
 
-```
+Baseado no capítulo 8 (Sutton & Barto, 2018), adaptado à notação da disciplina.
+
+```text
 Dyna-Q tabular (n passos de planejamento)
 
 Parâmetros: α ∈ (0, 1], ε > 0, γ ∈ [0, 1], n ≥ 0
-Inicialize Q[s, a] = 0 para todo s, a
-Inicialize Model(s, a) como vazio
+Inicialize Q[s, a] = 0 para todo s ∈ S, a ∈ A(s)
+Inicialize Model(s, a) como dicionário vazio
 
 Repita para cada episódio:
-    S ← estado inicial
-    Repita até S ser terminal:
-        A ← ação ε-gulosa em relação a Q[S, ·]
-        Execute A; observe R e S'
-        Q[S, A] ← Q[S, A] + α [ R + γ max_a Q[S', a] − Q[S, A] ]    (aprendizado direto)
-        Model(S, A) ← (R, S')                                        (atualiza o modelo)
-        Repita n vezes:                                              (planejamento)
-            s ← par de estado já visitado, sorteado
-            a ← ação já tomada em s, sorteada
+    S_t ← estado inicial
+    Repita até S_t ser terminal:
+        A_t ← ação ε-gulosa em relação a Q[S_t, ·]
+        Execute A_t; observe R_t+1 e S_t+1
+        
+        // (d) Aprendizado direto (Q-learning)
+        Q[S_t, A_t] ← Q[S_t, A_t] + α [ R_t+1 + γ max_a Q[S_t+1, a] − Q[S_t, A_t] ]
+        
+        // (e) Atualização do modelo
+        Model(S_t, A_t) ← (R_t+1, S_t+1)
+        
+        // (f) Planejamento
+        Repita n vezes:
+            s ← sorteie aleatoriamente um estado previamente observado
+            a ← sorteie aleatoriamente uma ação já tomada a partir de s
             (r, s') ← Model(s, a)
             Q[s, a] ← Q[s, a] + α [ r + γ max_a' Q[s', a'] − Q[s, a] ]
-        S ← S'
-```
-
-Em estados terminais, o termo $\max_a Q$ vale 0.
-
-## 5. Implementação
-
-`[A FAZER: explicar as decisões que o pseudocódigo esconde]`
-
-Arquivo: `dyna_q.py`. Detalhes a descrever:
-
-- Labirinto 6×9 do livro, com paredes e meta fixos; recompensa 0 em todo passo e +1 ao chegar na meta; $Q$ é um array `Q[s, a]` de forma $(54, 4)$.
-- O modelo é um dicionário `(s, a) → (R_{t+1}, S_{t+1}, terminou)`. Como o ambiente é determinístico, guardar só a última transição basta.
-- Desempate aleatório no `argmax` (sem isso, com $Q$ zerado o agente sempre escolheria a mesma ação).
-- Hiperparâmetros: $\alpha = 0{,}1$, $\varepsilon = 0{,}1$, $\gamma = 0{,}95$, $n \in \{0, 5, 50\}$.
-- `[A FAZER: o que quebra se for mudado, por exemplo $\varepsilon = 0$, $\alpha$ grande, $n$ muito alto]`
-
-## 6. Experimento
-
-`[A FAZER: inserir figura final e discutir]`
-
-Comando: `python dyna_q.py` (ver `scripts/README.md`). Figura: `figuras/dyna_q_curvas.png`.
-
-Resultado das 10 sementes (média):
-
-| $n$ | passos no episódio 2 | passos nos últimos 10 episódios |
-|---|---|---|
-| 0 (Q-learning, linha de base) | ≈ 605 | ≈ 17,5 |
-| 5 | ≈ 186 | ≈ 16,4 |
-| 50 | ≈ 40 | ≈ 17,5 |
-
-O que a figura mostra: quanto maior $n$, mais rápido a curva cai, e todas convergem para o mesmo patamar (~17 passos; o caminho mais curto tem 14, e os passos extras vêm da exploração $\varepsilon = 0{,}1$).
-
-`[A FAZER: explicar POR QUE esse é o resultado esperado. Rascunho da explicação: no Q-learning, a informação da meta (+1) anda um estado para trás por episódio. No Dyna-Q, o planejamento repete as transições já vistas e propaga a informação por vários estados de uma vez.]`
-
-## 7. Limites
-
-`[A FAZER]`
-
-- Modelo guardado supõe ambiente determinístico e estacionário; se o labirinto mudar, o modelo mente (próximo tema: Dyna-Q+, tema A8).
-- O planejamento sorteia pares uniformemente, inclusive os que não importam; priorizar as atualizações (*prioritized sweeping*, tema A9) usa melhor o mesmo orçamento.
-- Só funciona em tabela; com estados grandes é preciso aproximação de função.
-
-## 8. Referências
-
-- SUTTON, R. S.; BARTO, A. G. *Reinforcement Learning: An Introduction*. 2. ed. MIT Press, 2018. Cap. 8, seções 8.1 a 8.3 (labirinto do Exemplo 8.1 e Figura 8.2).
-- Notas e slides das aulas 01 a 03 da disciplina PPGI071 (glossário e notação).
-- `[A FAZER: conferir se há outras fontes usadas]`
+            
+        S_t ← S_t+1
