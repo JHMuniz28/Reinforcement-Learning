@@ -1,73 +1,73 @@
-# Dyna-Q: planejamento com um modelo aprendido
+# PPGI071 - Aprendizado por Reforço
+Repositório de conteúdos para a disciplina de Aprendizado por Reforço, oferecida no Instituto de Computação da Universidade Federal de Alagoas.
 
-Autoria: João Hagestedt da Silva Muniz · PPGI071 Aprendizado por Reforço (UFAL)
-Referência: Sutton & Barto (2018), § 8.1–8.3 / Aulas 01-03 da disciplina
+🌐 **Página da disciplina:** https://glauberrleite.github.io/curso-aprendizado-por-reforco/
 
-## 1. Motivação
+👨‍🏫 Professor [Glauber Rodrigues Leite](https://glauberrleite.com/)
 
-Em MDPs, a aula 03 mostrou que, se conhecemos a dinâmica $p(s', r \mid s, a)$, dá para calcular valores por varreduras (iteração de valor). O problema é que, na prática, quase nunca conhecemos $p$. O Q-learning (que veremos mais adiante, da classe de Diferenças Temporais) resolve isso aprendendo só pela experiência, sem modelo, mas ele tem um custo: cada transição real $(S_t, A_t, R_{t+1}, S_{t+1})$ serve para **uma** atualização de $Q$ e depois é descartada. 
+## 🎯 Objetivo da disciplina
+Compreender a base formal e prática de algoritmos de aprendizado de máquina baseados na interação explícita com o ambiente.
 
-Isso é caro quando interagir com o ambiente custa tempo ou desgaste (fome de dados no mundo real). A aula 01 já aponta a saída: "com modelo dá para planejar; sem modelo, resta tentativa e erro". O Dyna-Q junta as duas coisas em uma arquitetura unificada. O agente aprende pela experiência real **e** guarda um modelo do que viu, usando esse modelo para simular transições e fazer atualizações extras de $Q$ sem tocar o ambiente, acelerando drasticamente o aprendizado.
+## 📋 Ementa
+- Introdução ao Aprendizado por Reforço
+- Problema Multi-armed Bandits
+- Processos de decisão de Markov
+- Métodos de Monte Carlo
+- Aprendizado por Diferenças Temporais
+- Bootstrapping n-passos
+- Planejamento e Aprendizado com Métodos Tabulares 
+- Predição e Controle on-policy com Aproximação
+- Métodos Off-Policy com Aproximação
+- Traços de Elegibilidade
+- Métodos de Gradiente de Política
+- Aprendizado por Reforço Profundo
 
-No labirinto deste material, o efeito é visível: no segundo episódio, o Q-learning (aprendizado puramente *model-free*) ainda anda ao acaso por centenas de passos, enquanto o Dyna-Q (com planejamento $n = 50$) já chega à meta beirando o caminho ótimo.
+## 📚 Bibliografia
+- **SUTTON, R. S.; BARTO, A. G.** _Reinforcement Learning: An Introduction_. 2 ed. MIT Press. 2018.  [Link](https://www.amazon.com.br/Reinforcement-Learning-Introduction-Richard-Sutton/dp/0262039249)
+- **LAPAN, M.** _Deep Reinforcement Learning Hands-on: A Practical and Easy-to-follow Guide to RL from Q-learning and DQNs to PPO and RLHF_. Packt Publishing Ltd, 2024. [Link](https://www.amazon.com.br/Reinforcement-Learning-Hands-easy-follow/dp/1835882706)
+- (Complementar) Reinforcement Learning Toolbox - MATLAB. [Link](https://www.mathworks.com/products/reinforcement-learning.html)
 
-## 2. Onde isto se encaixa
+## 📝 Avaliação
+- $P_1$ - Projeto 1: 0 a 10
+- $P_2$ - Projeto 2: 0 a 10
 
-1. **Classificação.** 
-   - Tabular: os estados são pequenos o suficiente para o agente manter um $Q[s, a]$ exato por par estado-ação, sem aproximação de função.
-   - *Model-based*: no sentido de que usa um modelo para planejamento, mas a diferença crucial é que o modelo é **aprendido** a partir da experiência, e a atualização de $Q$ em si (o Q-learning) continua sendo executada da forma *model-free*.
-   - *Off-policy*: o alvo da atualização do valor da ação usa $\max_a Q(S_{t+1}, a)$ avaliando sempre a ação ótima, independentemente da ação $\varepsilon$-gulosa efetivamente tomada pela política de comportamento.
-   - Controle: o algoritmo estima $q_*$ simultaneamente buscando a política ótima, não se limitando a apenas avaliar uma política fixa (predição).
-   - Tarefa episódica: o labirinto possui um estado terminal (a meta), quebrando a interação em episódios finitos, mesmo usando desconto $\gamma < 1$.
-2. **Genealogia.** Descende do Q-learning (cap. 6). A regra fundamental de atualização de $Q$ é exatamente a mesma. O que muda radicalmente é a **origem** das transições que alimentam a equação.
+$$AV = \frac{P_1 + P_2}{2}$$
 
-   Q-learning (atualização direta com experiência real):
-   $$Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \big[ R_{t+1} + \gamma \max_a Q(S_{t+1}, a) - Q(S_t, A_t) \big]$$
+## Abreviações
 
-   Dyna-Q (planejamento): a mesma regra, aplicada $n$ vezes a mais por passo real a pares $(s, a)$ sorteados do modelo, com a recompensa simulada $r$ e o próximo estado $s'$ lidos da memória em vez do ambiente:
-   $$Q(s, a) \leftarrow Q(s, a) + \alpha \big[ r + \gamma \max_{a'} Q(s', a') - Q(s, a) \big]$$
+- ML: Machine Learning (Aprendizado de máquina)
+- RL: Reinforcement Learning (Aprendizado por reforço)
 
-   Com $n = 0$, a etapa de planejamento desaparece e o Dyna-Q **é** o Q-learning puro.
-3. **Símbolos e Tradução.** Os símbolos utilizados seguem o glossário oficial da disciplina (Sutton & Barto, 2018):
+## 🔤 Glossário e notação
 
-   | Símbolo | No código | Significado |
-   |---|---|---|
-   | $S_t, A_t$ | `S_t, A_t` | estado e ação no instante $t$ |
-   | $R_{t+1}, S_{t+1}$ | `R_t1, S_t1` | recompensa resultante da ação $A_t$ e o próximo estado observado |
-   | $\alpha$ | `alpha` | taxa de aprendizado (passo constante para esquecimento) |
-   | $\varepsilon$ | `epsilon` | probabilidade de explorar na política $\varepsilon$-gulosa |
-   | $n$ | `n` | número de passos de planejamento (simulações) por passo real |
-   | $\text{Model}(s, a)$ | `modelo[(s, a)]` | último $(R_{t+1}, S_{t+1})$ observado; a aproximação empírica da dinâmica $p(s', r \mid s, a)$ |
+Notação do Sutton & Barto (2018), usada na disciplina inteira. Em teoria de controle é comum $x \equiv s$ (estado) e $u \equiv a$ (ação).
 
-4. **Hipóteses.**
-   - O ambiente é **determinístico**. O modelo armazena apenas a *última* transição observada para cada par $(s, a)$. Se a dinâmica $p$ fosse estocástica, guardar apenas a última transição destruiria a distribuição de probabilidades real.
-   - O ambiente é **estacionário**. Se o labirinto mudar (uma porta abrir ou fechar), o modelo fica obsoleto e o agente passa a planejar (e otimizar) em cima de falsas premissas (ver Limites).
-   - O espaço de estados é pequeno o suficiente para que varreduras tabulares exatas sejam armazenadas em memória (dicionários e matrizes).
+| Símbolo | Nome | Quem produz | O que é |
+|---|---|---|---|
+| $t$ | passo de tempo | — | o tempo é discreto: $t = 0, 1, 2, \dots$ |
+| $S_t \in \mathcal{S}$ | estado | ambiente | o que o agente sabe no instante $t$ |
+| $A_t \in \mathcal{A}(s)$ | ação | **agente** | a única coisa que o agente controla |
+| $R_{t+1} \in \mathbb{R}$ | recompensa | ambiente | avaliação imediata, escalar |
+| $G_t$ | retorno | — | soma descontada das recompensas futuras |
+| $\pi(a \mid s)$ | política | agente | como escolher a ação |
+| $v_\pi(s)$ | valor do estado | agente (estima) | retorno esperado a partir de $s$ |
+| $q_\pi(s,a)$ | valor da ação | agente (estima) | retorno esperado fixando a primeira ação |
+| $\gamma \in [0,1]$ | desconto | projetista | quanto o futuro pesa |
 
-## 3. O método
+⚠️ A recompensa que resulta da ação $A_t$ é $R_{t+1}$, e não $R_t$: o índice marca quando o número chegou ao agente, junto com $S_{t+1}$.
 
-O Dyna-Q unifica aprendizado e planejamento em um laço fechado simples. A cada passo no ambiente real, o agente observa a transição $(S_t, A_t, R_{t+1}, S_{t+1})$. Imediatamente, ele faz o aprendizado direto (*Direct RL*), atualizando o valor da ação $Q(S_t, A_t)$ puxando-o em direção ao alvo de Bellman de um passo: $R_{t+1} + \gamma \max_a Q(S_{t+1}, a)$. Em seguida, essa mesma experiência é guardada no modelo do ambiente.
+### Termos
 
-Com a memória alimentada, o agente aproveita o intervalo de tempo antes da próxima interação física para "sonhar" com o que já viveu. Ele repete $n$ vezes o processo de sortear aleatoriamente um par $(s, a)$ dentre os já vivenciados, consultar o modelo para ver qual foi o $r$ e o $s'$ resultantes e, então, aplicar a exata mesma equação do Q-learning para atualizar $Q(s, a)$. Como ele só sorteia pares que já visitou no passado, o modelo atua como um banco de dados confiável (dada a hipótese de ambiente determinístico e estacionário), acelerando a propagação do valor de recompensa (a meta) pelos estados que formam o caminho.
+- **Agente** — o processo de decisão. Controla apenas as ações.
+- **Ambiente** — tudo o que o agente não controla arbitrariamente (inclusive os motores e o corpo de um robô).
+- **Trajetória** — a sequência $S_0, A_0, R_1, S_1, A_1, R_2, \dots$
+- **Feedback avaliativo** — diz quão boa foi a ação tomada, e nada sobre as demais (RL). Oposto de **feedback instrutivo**, que diz qual era a ação correta (aprendizado supervisionado).
+- **Explotação** (_exploitation_) — escolher a ação de maior valor estimado. **Exploração** (_exploration_) — escolher outra, para melhorar as estimativas. O conflito entre as duas é permanente.
+- **Consequência atrasada** (_delayed reward_) — uma ação afeta não só a recompensa imediata, mas os estados e as recompensas seguintes.
+- **Recompensa ≠ valor** — a recompensa vem do ambiente e é imediata; o valor é uma previsão do agente sobre o futuro. Decidimos sobre o valor.
+- **Tarefa episódica × contínua** — se a interação se quebra em episódios, $\gamma = 1$ é permitido; se nunca termina, é preciso $\gamma < 1$ para o retorno convergir.
 
-## 4. Pseudocódigo
-
-Baseado no capítulo 8 (Sutton & Barto, 2018), adaptado à notação da disciplina.
-
-```text
-Dyna-Q tabular (n passos de planejamento)
-
-Parâmetros: α ∈ (0, 1], ε > 0, γ ∈ [0, 1], n ≥ 0
-Inicialize Q[s, a] = 0 para todo s ∈ S, a ∈ A(s)
-Inicialize Model(s, a) como dicionário vazio
-
-Repita para cada episódio:
-    S_t ← estado inicial
-    Repita até S_t ser terminal:
-        A_t ← ação ε-gulosa em relação a Q[S_t, ·]
-        Execute A_t; observe R_t+1 e S_t+1
-        
-        // (d) Aprendizado direto (Q-learning)
-        Q[S_t, A_t] ← Q[S_t, A_t] + α [ R_t+1 + γ max_a Q[S_t+1, a] − Q[S_t, A_t] ]
-        
-        //
+## 📖 Aulas
+| # | Aula | Material |
+|---|------|----------|
+| 01 | Introdução ao aprendizado por reforço | [notas](./01-introducao/README.md) · [slides](https://glauberrleite.github.io/curso-aprendizado-de-maquina/01-introducao/aula.html) · [guia](./01-introducao/guia-aula.md) · [scripts](./01-introducao/scripts/) |
