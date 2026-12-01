@@ -70,14 +70,4 @@ Repita para cada episódio:
         // (d) Aprendizado direto (Q-learning)
         Q[S_t, A_t] ← Q[S_t, A_t] + α [ R_t+1 + γ max_a Q[S_t+1, a] − Q[S_t, A_t] ]
         
-        // (e) Atualização do modelo
-        Model(S_t, A_t) ← (R_t+1, S_t+1)
-        
-        // (f) Planejamento
-        Repita n vezes:
-            s ← sorteie aleatoriamente um estado previamente observado
-            a ← sorteie aleatoriamente uma ação já tomada a partir de s
-            (r, s') ← Model(s, a)
-            Q[s, a] ← Q[s, a] + α [ r + γ max_a' Q[s', a'] − Q[s, a] ]
-            
-        S_t ← S_t+1
+        //
