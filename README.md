@@ -19,7 +19,7 @@ No labirinto deste material, o efeito é visível: no segundo episódio, o Q-lea
    - *Off-policy*: o alvo da atualização do valor da ação usa $\max_a Q(S_{t+1}, a)$ avaliando sempre a ação ótima, independentemente da ação $\varepsilon$-gulosa efetivamente tomada pela política de comportamento.
    - Controle: o algoritmo estima $q_*$ simultaneamente buscando a política ótima, não se limitando a apenas avaliar uma política fixa (predição).
    - Tarefa episódica: o labirinto possui um estado terminal (a meta), quebrando a interação em episódios finitos, mesmo usando desconto $\gamma < 1$.
-2. **Genealogia.** Descende do Q-learning (aula 05 / cap. 6). A regra fundamental de atualização de $Q$ é exatamente a mesma. O que muda radicalmente é a **origem** das transições que alimentam a equação.
+2. **Genealogia.** Descende do Q-learning (cap. 6). A regra fundamental de atualização de $Q$ é exatamente a mesma. O que muda radicalmente é a **origem** das transições que alimentam a equação.
 
    Q-learning (atualização direta com experiência real):
    $$Q(S_t, A_t) \leftarrow Q(S_t, A_t) + \alpha \big[ R_{t+1} + \gamma \max_a Q(S_{t+1}, a) - Q(S_t, A_t) \big]$$
